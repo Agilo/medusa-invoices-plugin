@@ -6,14 +6,14 @@ import { BigNumberInput } from "@medusajs/framework/types";
  * @returns Formatted value string
  */
 
-export function formatNumber(value: number | string | BigNumberInput) {
+export function formatNumber(value: number | string | BigNumberInput, locale = "en-GB") {
   // Convert to number if it's a BigNumber or string
   if (typeof value === "number") {
-    return value;
+    return new Intl.NumberFormat(locale, { maximumFractionDigits: 20 }).format(value);
   }
 
   // For string | IBigNumber | BigNumberRawValue
-  return Number(value as any);
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 20 }).format(Number(value as any));
 }
 
 /**
@@ -31,14 +31,14 @@ export function formatNumber(value: number | string | BigNumberInput) {
 export function formatCurrency(
   amount: number | string | BigNumberInput,
   currencyCode: string,
-  locale?: string,
+  locale = "en-GB",
 ): string {
-  return formatNumber(amount).toLocaleString(locale, {
+  return new Intl.NumberFormat(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
     style: "currency",
     currency: currencyCode,
-  });
+  }).format(typeof amount === "number" ? amount : Number(amount as any));
 }
 
 /**

@@ -28,7 +28,7 @@ export type InvoiceDTO = {
   status: InvoiceStatus; // queued | generating | completed | failed
   completed_at: Date | null;
   pdf_url: string | null;
-  template_id: InvoiceTemplateId; // clean | classic | compact
+  template_id: string;
   template_version: string;
   settings_snapshot: Record<string, any>;
   error_message: string | null;
@@ -64,7 +64,8 @@ export type GetInvoiceResponse = {
   status: InvoiceStatus;
   completed_at: string | null;
   pdf_url: string | null;
-  template_id: InvoiceTemplateId;
+  template_id: string;
+  generated_from_order?: boolean;
   template_version: string;
   error_message: string | null;
   created_by_event: InvoiceCreatedByEvent; // order.completed | order.fulfillment_created | payment.captured | manual

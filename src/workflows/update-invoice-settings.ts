@@ -9,15 +9,17 @@ import {
 import { INVOICE_MODULE } from "../modules/invoice/index";
 import InvoiceModuleService from "../modules/invoice/service";
 import { createRemoteLinkStep, useQueryGraphStep } from "@medusajs/medusa/core-flows";
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils";
 import {
   InvoiceSettingsAutoGenerateTrigger,
   InvoiceSettingsHeaderLogoType,
   InvoiceTemplateId,
 } from "../constants/invoice";
 
-export type UpsertInvoiceSettingsWorkflowInput = {
-  store_id: string;
+import { validateInvoiceTemplateFields } from "../lib/invoice-document-schema";
+import type { CustomInvoiceSettingsRequest } from "../types/invoice-settings";
+
+type PredefinedInvoiceSettingsInput = {
   template_id: InvoiceTemplateId;
   template_version: string;
   header_logo_type: InvoiceSettingsHeaderLogoType;
@@ -33,8 +35,11 @@ export type UpsertInvoiceSettingsWorkflowInput = {
   auto_generate_on: InvoiceSettingsAutoGenerateTrigger[];
 };
 
+type InvoiceSettingsInput = PredefinedInvoiceSettingsInput | CustomInvoiceSettingsRequest;
+export type UpsertInvoiceSettingsWorkflowInput = InvoiceSettingsInput & { store_id: string };
+
 export type UpsertInvoiceSettingsStepInput = {
-  input: Omit<UpsertInvoiceSettingsWorkflowInput, "store_id">;
+  input: InvoiceSettingsInput;
   existing: any | null;
 };
 
@@ -52,11 +57,36 @@ const upsertInvoiceSettingsStep = createStep(
 
     logger.info(`invoices: Starting upsert invoice settings step`);
 
-    const serializedInput = {
-      ...input,
-      header_content: input.header_content ? JSON.stringify(input.header_content) : null,
-      footer_content: input.footer_content ? JSON.stringify(input.footer_content) : null,
-    };
+    let serializedInput;
+    if ("custom_template" in input) {
+      const selection = input.custom_template;
+      const template = invoiceModuleService
+        .listCustomDocumentTemplates()
+        .find(
+          ({ id, version }) =>
+            id === selection.template_id && version === selection.template_version,
+        );
+      if (!template) {
+        throw new MedusaError(
+          MedusaError.Types.INVALID_DATA,
+          "Unknown custom invoice template or version",
+        );
+      }
+      validateInvoiceTemplateFields(
+        invoiceModuleService.getDocumentTemplate(template.id, template.version),
+        {
+          fields: selection.fields,
+        },
+      );
+      serializedInput = { custom_template: selection };
+    } else {
+      serializedInput = {
+        ...input,
+        custom_template: null,
+        header_content: input.header_content ? JSON.stringify(input.header_content) : null,
+        footer_content: input.footer_content ? JSON.stringify(input.footer_content) : null,
+      };
+    }
 
     if (existing) {
       logger.info(`invoices: Updating existing settings`);
@@ -75,7 +105,12 @@ const upsertInvoiceSettingsStep = createStep(
     }
 
     logger.info(`invoices: Creating new settings`);
-    const created = await invoiceModuleService.createInvoiceSettings(serializedInput);
+    const created = await invoiceModuleService.createInvoiceSettings({
+      template_id: InvoiceTemplateId.CLEAN,
+      template_version: "1.0.0",
+      header_logo_type: InvoiceSettingsHeaderLogoType.NONE,
+      ...serializedInput,
+    });
 
     const rollbackContext: RollbackContext = {
       action: "created",

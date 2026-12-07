@@ -4,6 +4,7 @@ import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/util
 import updateInvoiceSettingsWorkflow, {
   UpsertInvoiceSettingsWorkflowInput,
 } from "../../../workflows/update-invoice-settings";
+import type { CreateInvoiceInvoiceSettingsRequestBody } from "./validators";
 import { InvoiceSettingsDTO } from "../../../types/invoice-settings";
 import { InvoiceSettingsAutoGenerateTrigger } from "../../../constants/invoice";
 
@@ -66,7 +67,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
 }
 
 export async function POST(
-  req: MedusaRequest<Omit<UpsertInvoiceSettingsWorkflowInput, "store_id">>,
+  req: MedusaRequest<CreateInvoiceInvoiceSettingsRequestBody>,
   res: MedusaResponse,
 ) {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY);

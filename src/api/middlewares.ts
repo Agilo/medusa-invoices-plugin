@@ -1,3 +1,6 @@
+import { authorizeOrderRead } from "./authorize-order-read";
+import type { MedusaRequestHandler } from "@medusajs/framework/http";
+import type { z } from "@medusajs/framework/zod";
 import {
   authenticate,
   defineMiddlewares,
@@ -5,6 +8,7 @@ import {
   validateAndTransformQuery,
 } from "@medusajs/framework/http";
 import { createFindParams } from "@medusajs/medusa/api/utils/validators";
+import { invoiceTemplatePreviewSchema } from "../lib/invoice-document-schema";
 import { createInvoiceSettingsSchema } from "./admin/invoice-settings/validators";
 import { adminGetInvoicesParams, generateInvoiceSchema } from "./admin/invoices/validators";
 
@@ -15,8 +19,31 @@ const validateGetInvoicesMiddleware = validateAndTransformQuery(GetAdminInvoiceS
   isList: true,
 });
 
+const authorizePreviewOrder: MedusaRequestHandler = (req, res, next) => {
+  const { order_id } = req.validatedBody as z.infer<typeof invoiceTemplatePreviewSchema>;
+  if (order_id && authorizeOrderRead) {
+    return authorizeOrderRead(req, res, next);
+  }
+  next();
+};
+
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/admin/invoice-templates/preview",
+      method: "POST",
+      middlewares: [validateAndTransformBody(invoiceTemplatePreviewSchema), authorizePreviewOrder],
+    },
+    {
+      matcher: "/admin/invoice-templates",
+      method: "GET",
+      middlewares: [authenticate("user", ["session", "bearer", "api-key"])],
+    },
+    {
+      matcher: "/admin/invoice-files/:invoice_id",
+      method: "GET",
+      middlewares: [authenticate("user", ["session", "bearer", "api-key"])],
+    },
     {
       matcher: "/admin/invoice-settings/",
       method: "POST",

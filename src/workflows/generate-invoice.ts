@@ -18,6 +18,7 @@ import {
 import { GenerateInvoiceWorkflowInput, InvoiceDTO } from "../types/invoice";
 import { getTemplate } from "../templates/registry";
 import { TemplateProps, TemplateSettingsForTemplate } from "../templates/types";
+import { createInvoiceTranslator, DEFAULT_INVOICE_LOCALE } from "../lib/invoice-i18n";
 
 type GenerateInvoiceStepInput = {
   order_id: string;
@@ -71,11 +72,26 @@ const generateInvoiceStep = createStep(
 
     logger.info(`invoices: Starting invoice generation`);
 
+    const [document] = await invoiceModuleService.listInvoices({
+      order_id,
+      document_key: { $ne: null },
+    }, { take: 1 });
+    if (document) {
+      throw new MedusaError(MedusaError.Types.CONFLICT, "Order already has an explicit invoice document");
+    }
+
     const [invoiceSettings] = await invoiceModuleService.listInvoiceSettings();
 
     if (!invoiceSettings) {
       logger.error(`invoices: Invoice settings not found`);
       throw new MedusaError(MedusaError.Types.NOT_FOUND, "Invoice settings does not exist");
+    }
+
+    if (invoiceSettings.custom_template && !template_id) {
+      throw new MedusaError(
+        MedusaError.Types.CONFLICT,
+        "The selected custom template requires the invoice document workflow",
+      );
     }
 
     const settings = {
@@ -192,10 +208,16 @@ const renderPdfStep = createStep(
 
     const ReactPDF = await import("@react-pdf/renderer");
 
-    const template = getTemplate(invoice.template_id);
+    const templateId = Object.values(InvoiceTemplateId).find((id) => id === invoice.template_id);
+    if (!templateId) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Unknown predefined invoice template");
+    }
+    const template = getTemplate(templateId);
 
     const templateProps: TemplateProps = {
       order: templateOrder,
+      locale: DEFAULT_INVOICE_LOCALE,
+      t: await createInvoiceTranslator(template.translations, DEFAULT_INVOICE_LOCALE),
       settings: {
         template_id: invoice.settings_snapshot.template_id,
         template_version: invoice.settings_snapshot.template_version,
@@ -235,6 +257,7 @@ const renderPdfStep = createStep(
     const updatedInvoice = await invoiceModuleService.updateInvoices({
       id: invoice.id,
       pdf_url: file.url,
+      pdf_file_id: file.id,
     });
 
     if (!updatedInvoice) {

@@ -20,7 +20,10 @@
   ],
   "exports": {
     "./package.json": "./package.json",
-    "./workflows": "./.medusa/server/src/workflows/index.js",
+    "./workflows": {
+      "types": "./.medusa/server/src/workflows/index.d.ts",
+      "default": "./.medusa/server/src/workflows/index.js"
+    },
     "./.medusa/server/src/modules/*": "./.medusa/server/src/modules/*/index.js",
     "./modules/*": "./.medusa/server/src/modules/*/index.js",
     "./providers/*": "./.medusa/server/src/providers/*/index.js",
@@ -29,6 +32,10 @@
       "import": "./.medusa/server/src/admin/index.mjs",
       "require": "./.medusa/server/src/admin/index.js",
       "default": "./.medusa/server/src/admin/index.js"
+    },
+    "./invoice-document": {
+      "types": "./.medusa/server/src/types/invoice-document.d.ts",
+      "default": "./.medusa/server/src/types/invoice-document.js"
     }
   },
   "keywords": [
@@ -93,7 +100,7 @@
     "typescript": "^5.6.2",
     "typescript-eslint": "^8.59.3",
     "vite": "^5.2.11",
-    "vitest": "^4.0.17",
+    "vitest": "^2.1.9",
     "yalc": "^1.0.0-pre.53"
   },
   "peerDependencies": {
@@ -114,6 +121,7 @@
     "@tiptap/pm": "^3.11.1",
     "@tiptap/react": "^3.11.1",
     "@tiptap/starter-kit": "^3.11.1",
+    "i18next": "23.7.11",
     "lucide-react": "^0.555.0"
   }
 }

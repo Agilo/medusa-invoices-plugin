@@ -1,4 +1,5 @@
-import { z } from "zod";
+import { z } from "@medusajs/framework/zod";
+import { customInvoiceTemplateSettingsSchema } from "../../../lib/invoice-document-schema";
 import {
   InvoiceSettingsAutoGenerateTrigger,
   InvoiceSettingsHeaderLogoType,
@@ -9,7 +10,7 @@ const invoiceTemplateIdSchema = z.nativeEnum(InvoiceTemplateId);
 const invoiceSettingsHeaderLogoTypeSchema = z.nativeEnum(InvoiceSettingsHeaderLogoType);
 const invoiceAutoGenerateTriggerSchema = z.nativeEnum(InvoiceSettingsAutoGenerateTrigger);
 
-export const createInvoiceSettingsSchema = z.object({
+const predefinedInvoiceSettingsSchema = z.object({
   template_id: invoiceTemplateIdSchema,
   template_version: z.string(),
   header_logo_type: invoiceSettingsHeaderLogoTypeSchema,
@@ -24,5 +25,20 @@ export const createInvoiceSettingsSchema = z.object({
   bank_account_swift: z.string().nullable(),
   auto_generate_on: z.array(invoiceAutoGenerateTriggerSchema).default([]),
 });
+
+const customSettings = z.object({ custom_template: customInvoiceTemplateSettingsSchema }).strict();
+
+export const createInvoiceSettingsSchema = z
+  .object({})
+  .passthrough()
+  .transform((value, context) => {
+    const schema = "custom_template" in value ? customSettings : predefinedInvoiceSettingsSchema;
+    const result = schema.safeParse(value);
+    if (!result.success) {
+      result.error.issues.forEach((issue) => context.addIssue(issue));
+      return z.NEVER;
+    }
+    return result.data;
+  });
 
 export type CreateInvoiceInvoiceSettingsRequestBody = z.infer<typeof createInvoiceSettingsSchema>;
