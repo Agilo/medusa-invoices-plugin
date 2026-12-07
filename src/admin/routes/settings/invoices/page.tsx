@@ -6,10 +6,13 @@ import {
 } from "@medusajs/icons";
 import { Button, Container, Drawer, Heading, Label, Select, Tabs, Text, toast } from "@medusajs/ui";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { useOrder, useOrders } from "../../../hooks/orders";
 import { JSONContent } from "@tiptap/react";
+import CustomInvoicePdfPreview from "../../../components/CustomInvoicePdfPreview";
 import RenderTemplateSettings from "../../../components/RenderTemplateSettings";
-import { useInvoiceSettings } from "../../../hooks/invoice-settings";
+import { useInvoiceSettings, useInvoiceTemplateCatalog } from "../../../hooks/invoice-settings";
+import type { CustomInvoiceTemplateSettings } from "../../../../types/invoice-settings";
 import PdfViewer from "../../../components/PdfViewer";
 import {
   InvoiceSettingsAutoGenerateTrigger,
@@ -25,6 +28,7 @@ import { useSearchParams, useNavigate } from "react-router-dom";
 export type TemplateSettings = {
   template_id: InvoiceTemplateId;
   template_version: string;
+  custom_template?: CustomInvoiceTemplateSettings | null;
   header_logo: {
     type: InvoiceSettingsHeaderLogoType;
     text: string;
@@ -41,11 +45,13 @@ export type TemplateSettings = {
 };
 
 export default function Invoices() {
+  const { t } = useTranslation("invoices");
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const orderIdFromUrl = searchParams.get("order_id");
 
   const invoiceSettingsQuery = useInvoiceSettings();
+  const catalog = useInvoiceTemplateCatalog();
   const ordersQuery = useOrders({
     fields: "id,display_id,created_at",
     limit: 100,
@@ -56,17 +62,7 @@ export default function Invoices() {
     orderIdFromUrl ? "select-order" : "dummy-data",
   );
   const [isDownloading, setIsDownloading] = React.useState<boolean>(false);
-
-  const orderQuery = useOrder(
-    selectedOrderId,
-    {
-      fields:
-        "id,status,created_at,canceled_at,email,display_id,currency_code,total,subtotal,discount_total,shipping_total,tax_total,*customer,*items,*items.variant,*shipping_address,*billing_address",
-    },
-    {
-      enabled: !!selectedOrderId,
-    },
-  );
+  const [previewLocale, setPreviewLocale] = React.useState("en-GB");
 
   const [templateSettings, setTemplateSettings] = React.useState<TemplateSettings>({
     template_id: InvoiceTemplateId.CLEAN,
@@ -85,6 +81,30 @@ export default function Invoices() {
     bank_account_swift: "",
     auto_generate_on: [],
   });
+
+  const orderQuery = useOrder(
+    selectedOrderId,
+    {
+      fields:
+        "id,status,created_at,canceled_at,email,display_id,currency_code,total,subtotal,discount_total,shipping_total,tax_total,*customer,*items,*items.variant,*shipping_address,*billing_address",
+    },
+    {
+      enabled: !!selectedOrderId && !templateSettings.custom_template,
+    },
+  );
+
+  const selectedTemplateId = templateSettings.custom_template?.template_id ?? templateSettings.template_id;
+  const selectedTemplateVersion = templateSettings.custom_template?.template_version ?? templateSettings.template_version;
+  const selectedTemplate = catalog.data?.templates.find(({ id, version }) => id === selectedTemplateId && version === selectedTemplateVersion);
+  const availableLocales = selectedTemplate?.locales ?? [];
+  const previewTranslations = selectedTemplate?.translations?.[previewLocale] ?? {};
+  const translatePreview = React.useCallback((key: string) => previewTranslations[key] ?? key, [previewTranslations]);
+
+  React.useEffect(() => {
+    if (availableLocales.length && !availableLocales.includes(previewLocale)) {
+      setPreviewLocale(availableLocales.includes("en-GB") ? "en-GB" : availableLocales[0]);
+    }
+  }, [availableLocales, previewLocale]);
 
   const handlePreviewChange = React.useCallback(
     (value: string) => {
@@ -124,7 +144,7 @@ export default function Invoices() {
       const invoice = {
         id: "inv_01",
         created_at: order.created_at,
-        display_number: order.display_id,
+        display_number: typeof order.display_id === "number" ? order.display_id : undefined,
       };
 
       const template = await getTemplate(templateSettings.template_id);
@@ -132,6 +152,8 @@ export default function Invoices() {
         order,
         settings: templateSettings,
         invoice,
+        locale: previewLocale,
+        t: translatePreview,
       });
 
       const blob = await pdf(templateComponent).toBlob();
@@ -162,7 +184,7 @@ export default function Invoices() {
     } finally {
       setIsDownloading(false);
     }
-  }, [templateSettings, orderQuery.data, previewType, selectedOrderId]);
+  }, [templateSettings, orderQuery.data, previewType, selectedOrderId, previewLocale, translatePreview]);
 
   const handleOrderSelection = React.useCallback((orderId: string) => {
     navigate(`/settings/invoices?order_id=${orderId}`);
@@ -178,6 +200,7 @@ export default function Invoices() {
     setTemplateSettings({
       template_id: settings.template_id,
       template_version: settings.template_version,
+      custom_template: settings.custom_template,
       header_logo: {
         type: settings.header_logo_type,
         text: settings.header_logo_text ?? "",
@@ -205,7 +228,7 @@ export default function Invoices() {
     }
   }, [orderIdFromUrl, ordersQuery.data]);
 
-  const { auto_generate_on, ...previewTemplateSettings } = templateSettings;
+  const { auto_generate_on, custom_template, ...previewTemplateSettings } = templateSettings;
 
   return (
     <Container className="divide-y p-0">
@@ -215,6 +238,9 @@ export default function Invoices() {
           <Text className="text-ui-fg-subtle">
             Configure your invoice settings and click "Save Settings" to save settings
           </Text>
+          {catalog.isError && (
+            <Text className="pt-4 text-ui-fg-error">Could not load custom templates.</Text>
+          )}
           {invoiceSettingsQuery.isError && invoiceSettingsQuery.error?.status === 404 && (
             <Text className="pt-4 text-ui-fg-error">
               Invoice settings not found. Please set up your invoice settings.
@@ -241,6 +267,7 @@ export default function Invoices() {
                   renderHeading={false}
                   templateSettings={templateSettings}
                   setTemplateSettings={setTemplateSettings}
+                  customTemplates={catalog.data?.templates}
                 />
               ) : invoiceSettingsQuery.isError ? (
                 <Text className="p-6 text-ui-fg-error">
@@ -253,6 +280,7 @@ export default function Invoices() {
                   renderHeading={false}
                   templateSettings={templateSettings}
                   setTemplateSettings={setTemplateSettings}
+                  customTemplates={catalog.data?.templates}
                 />
               )}
             </div>
@@ -270,6 +298,7 @@ export default function Invoices() {
               renderHeading={true}
               templateSettings={templateSettings}
               setTemplateSettings={setTemplateSettings}
+              customTemplates={catalog.data?.templates}
             />
           ) : invoiceSettingsQuery.isError ? (
             <Text className="p-6 text-ui-fg-error">
@@ -281,94 +310,132 @@ export default function Invoices() {
               selectedOrderId={selectedOrderId}
               templateSettings={templateSettings}
               setTemplateSettings={setTemplateSettings}
+              customTemplates={catalog.data?.templates}
             />
           )}
         </Container>
-        <Container className="xl:w-2/3 p-0 divide-y sticky top-4 self-start h-[calc(100vh-5.3rem)] overflow-hidden">
-          <div className="px-6 flex items-center justify-between flex-wrap gap-2 py-4">
-            <Heading level="h2">Live Preview</Heading>
-            <Button
-              variant="secondary"
-              className="shrink-0"
-              onClick={handleDownloadPreview}
-              disabled={
-                isDownloading ||
-                (previewType === "select-order" && (!selectedOrderId || orderQuery.isError))
-              }
-              isLoading={isDownloading}
-            >
-              <ArrowDownTrayIcon />
-              Download Preview
-            </Button>
-          </div>
-          <div className="px-6 py-4 h-[calc(100%-64px)]">
-            <Tabs
-              value={previewType}
-              className="h-full"
-              onValueChange={(value) => handlePreviewChange(value)}
-            >
-              <Tabs.List className="mb-4 w-full bg-ui-bg-base-hover rounded-full p-1">
-                <Tabs.Trigger value="dummy-data" className="flex-1">
-                  Dummy Data
-                </Tabs.Trigger>
-                <Tabs.Trigger value="select-order" className="flex-1">
-                  Select Order
-                </Tabs.Trigger>
-              </Tabs.List>
-              <Tabs.Content value="dummy-data" className="h-[calc(100%-92px)]">
-                <Text className="mb-4 text-ui-fg-subtle">
-                  Using built-in sample order data for preview
-                </Text>
-                {previewType === "dummy-data" ? (
-                  <DummyPdfViewer templateSettings={previewTemplateSettings} />
-                ) : (
-                  <PdfViewer
-                    templateSettings={previewTemplateSettings}
-                    selectedOrderId={selectedOrderId}
-                    orderQuery={orderQuery}
-                  />
-                )}
-              </Tabs.Content>
-              <Tabs.Content value="select-order" className="h-[calc(100%-127px)]">
-                <Label>Select Order</Label>
-                <div className="w-[256px] mt-1 mb-4">
-                  <Select
-                    value={selectedOrderId}
-                    onValueChange={(value) => handleOrderSelection(value)}
-                  >
-                    <Select.Trigger>
-                      <Select.Value placeholder="Select an order" />
+        {custom_template ? (
+          <CustomInvoicePdfPreview
+            key={JSON.stringify([custom_template.template_id, custom_template.template_version])}
+            settings={custom_template}
+            mode={previewType}
+            selectedOrderId={selectedOrderId}
+            orders={ordersQuery.data?.orders ?? []}
+            locale={previewLocale}
+            availableLocales={availableLocales}
+            onModeChange={handlePreviewChange}
+            onLocaleChange={setPreviewLocale}
+            onOrderChange={(orderId) => {
+              setSelectedOrderId(orderId);
+              handleOrderSelection(orderId);
+            }}
+          />
+        ) : (
+          <Container className="xl:w-2/3 p-0 divide-y sticky top-4 self-start h-[calc(100vh-5.3rem)] overflow-hidden">
+            <div className="px-6 flex items-center justify-between flex-wrap gap-2 py-4">
+              <Heading level="h2">Live Preview</Heading>
+              {availableLocales.length > 1 && (
+                <div className="w-44">
+                  <Label htmlFor="invoice-preview-locale">{t("previewLanguage")}</Label>
+                  <Select value={previewLocale} onValueChange={setPreviewLocale}>
+                    <Select.Trigger id="invoice-preview-locale" className="mt-1">
+                      <Select.Value />
                     </Select.Trigger>
                     <Select.Content>
-                      {(ordersQuery.data?.orders ?? []).length > 0 ? (
-                        ordersQuery.data!.orders.map((item) => (
-                          <Select.Item key={item.id} value={item.id}>
-                            {item.display_id} ({new Date(item.created_at).toLocaleDateString()})
-                          </Select.Item>
-                        ))
-                      ) : (
-                        <Select.Group>
-                          <Select.Label className="opacity-50 px-2 py-1">
-                            There are no orders
-                          </Select.Label>
-                        </Select.Group>
-                      )}
+                      {availableLocales.map((locale) => (
+                        <Select.Item key={locale} value={locale}>
+                          {locale === "hr-HR" ? t("locale.hr") : locale === "en-GB" ? t("locale.enGB") : locale}
+                        </Select.Item>
+                      ))}
                     </Select.Content>
                   </Select>
                 </div>
-                {previewType === "dummy-data" ? (
-                  <DummyPdfViewer templateSettings={previewTemplateSettings} />
-                ) : (
-                  <PdfViewer
-                    templateSettings={previewTemplateSettings}
-                    selectedOrderId={selectedOrderId}
-                    orderQuery={orderQuery}
-                  />
-                )}
-              </Tabs.Content>
-            </Tabs>
-          </div>
-        </Container>
+              )}
+              <Button
+                variant="secondary"
+                className="shrink-0"
+                onClick={handleDownloadPreview}
+                disabled={
+                  isDownloading ||
+                  (previewType === "select-order" && (!selectedOrderId || orderQuery.isError))
+                }
+                isLoading={isDownloading}
+              >
+                <ArrowDownTrayIcon />
+                Download Preview
+              </Button>
+            </div>
+            <div className="px-6 py-4 h-[calc(100%-64px)]">
+              <Tabs
+                value={previewType}
+                className="h-full"
+                onValueChange={(value) => handlePreviewChange(value)}
+              >
+                <Tabs.List className="mb-4 w-full bg-ui-bg-base-hover rounded-full p-1">
+                  <Tabs.Trigger value="dummy-data" className="flex-1">
+                    Dummy Data
+                  </Tabs.Trigger>
+                  <Tabs.Trigger value="select-order" className="flex-1">
+                    Select Order
+                  </Tabs.Trigger>
+                </Tabs.List>
+                <Tabs.Content value="dummy-data" className="h-[calc(100%-92px)]">
+                  <Text className="mb-4 text-ui-fg-subtle">
+                    Using built-in sample order data for preview
+                  </Text>
+                  {previewType === "dummy-data" ? (
+                    <DummyPdfViewer templateSettings={previewTemplateSettings} locale={previewLocale} t={translatePreview} />
+                  ) : (
+                    <PdfViewer
+                      templateSettings={previewTemplateSettings}
+                      selectedOrderId={selectedOrderId}
+                      orderQuery={orderQuery}
+                      locale={previewLocale}
+                      t={translatePreview}
+                    />
+                  )}
+                </Tabs.Content>
+                <Tabs.Content value="select-order" className="h-[calc(100%-127px)]">
+                  <Label>Select Order</Label>
+                  <div className="w-[256px] mt-1 mb-4">
+                    <Select
+                      value={selectedOrderId}
+                      onValueChange={(value) => handleOrderSelection(value)}
+                    >
+                      <Select.Trigger>
+                        <Select.Value placeholder="Select an order" />
+                      </Select.Trigger>
+                      <Select.Content>
+                        {(ordersQuery.data?.orders ?? []).length > 0 ? (
+                          ordersQuery.data!.orders.map((item) => (
+                            <Select.Item key={item.id} value={item.id}>
+                              {item.display_id} ({new Date(item.created_at).toLocaleDateString()})
+                            </Select.Item>
+                          ))
+                        ) : (
+                          <Select.Group>
+                            <Select.Label className="opacity-50 px-2 py-1">
+                              There are no orders
+                            </Select.Label>
+                          </Select.Group>
+                        )}
+                      </Select.Content>
+                    </Select>
+                  </div>
+                  {previewType === "dummy-data" ? (
+                    <DummyPdfViewer templateSettings={previewTemplateSettings} />
+                  ) : (
+                    <PdfViewer
+                      templateSettings={previewTemplateSettings}
+                      selectedOrderId={selectedOrderId}
+                      orderQuery={orderQuery}
+                    />
+                  )}
+                </Tabs.Content>
+              </Tabs>
+            </div>
+          </Container>
+        )}
       </div>
     </Container>
   );

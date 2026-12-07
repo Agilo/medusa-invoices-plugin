@@ -5,14 +5,17 @@ import { UseQueryResult } from "@tanstack/react-query";
 import { TemplateSettings } from "../routes/settings/invoices/page";
 import { TemplateProps } from "../templates/types";
 import PdfPreview from "./PdfPreview";
+import type { InvoiceTranslationFunction } from "../../types/invoice-document";
 
 type PdfViewerProps = {
   templateSettings: Omit<TemplateSettings, "auto_generate_on">;
   selectedOrderId: string;
   orderQuery: UseQueryResult<AdminOrderResponse>;
+  locale: string;
+  t: InvoiceTranslationFunction;
 };
 
-const PdfViewer: React.FC<PdfViewerProps> = ({ templateSettings, selectedOrderId, orderQuery }) => {
+const PdfViewer: React.FC<PdfViewerProps> = ({ templateSettings, selectedOrderId, orderQuery, locale, t }) => {
   const order = orderQuery.data?.order;
 
   if (!selectedOrderId) {
@@ -50,6 +53,8 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ templateSettings, selectedOrderId
   const templateProps: TemplateProps = {
     order,
     settings: templateSettings,
+    locale,
+    t,
     invoice: {
       id: `invoice-${order.id}`,
       created_at: order.created_at,

@@ -179,18 +179,20 @@ const OrderInvoiceWidget = ({ data }: DetailWidgetProps<AdminOrder>) => {
         <JsonViewSection data={invoice} />
       </div>
 
-      <div className="bg-ui-bg-subtle flex justify-end items-center px-6 py-4 lg:justify-center">
-        <Button
-          onClick={handleGenerateInvoice}
-          variant="secondary"
-          disabled={generateInvoice.isPending}
-          isLoading={generateInvoice.isPending}
-        >
-          {generateInvoice.isError || invoice.status === InvoiceStatus.FAILED
-            ? "Retry"
-            : "Generate new invoice"}
-        </Button>
-      </div>
+      {!(invoice.generated_from_order && invoice.status === InvoiceStatus.COMPLETED) && (
+        <div className="bg-ui-bg-subtle flex justify-end items-center px-6 py-4 lg:justify-center">
+          <Button
+            onClick={handleGenerateInvoice}
+            variant="secondary"
+            disabled={generateInvoice.isPending}
+            isLoading={generateInvoice.isPending}
+          >
+            {generateInvoice.isError || invoice.status === InvoiceStatus.FAILED
+              ? "Retry"
+              : "Generate new invoice"}
+          </Button>
+        </div>
+      )}
 
       <InvoiceListModal orderId={orderId} isOpen={isModalOpen} setIsOpen={setIsModalOpen} />
     </Container>
