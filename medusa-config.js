@@ -1,10 +1,11 @@
 const { Modules } = require("@medusajs/utils");
 
 const DB_HOST = process.env.DB_HOST || "localhost";
+const DB_PORT = process.env.DB_PORT || "5432";
 const DB_USERNAME = process.env.DB_USERNAME || "postgres";
 const DB_PASSWORD = process.env.DB_PASSWORD || "";
 const DB_NAME = process.env.DB_TEMP_NAME || "medusa_test";
-const DB_URL = `postgres://${DB_USERNAME}:${DB_PASSWORD}@${DB_HOST}/${DB_NAME}`;
+const DB_URL = `postgres://${DB_USERNAME}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}`;
 
 process.env.POSTGRES_URL = DB_URL;
 
@@ -19,7 +20,7 @@ module.exports = {
       jwtSecret: JWT_SECRET,
       cookieSecret: JWT_SECRET,
     },
-    redisUrl: "redis://localhost:6379",
+    redisUrl: process.env.REDIS_URL || "redis://localhost:6379",
   },
   admin: {
     disable: true,
@@ -43,6 +44,9 @@ module.exports = {
           {
             resolve: "@medusajs/file-local",
             id: "local",
+            options: {
+              private_upload_dir: process.env.INVOICE_TEST_PRIVATE_DIR || ".cache/private-invoices",
+            },
           },
         ],
       },
