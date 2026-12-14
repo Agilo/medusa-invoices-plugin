@@ -184,7 +184,10 @@ export default function Invoices() {
   }, [templateSettings, orderQuery.data, previewType, selectedOrderId, previewLocale, translatePreview]);
 
   const handleOrderSelection = React.useCallback((orderId: string) => {
-    navigate(`/settings/invoices?order_id=${orderId}`);
+    setSelectedOrderId(orderId);
+    const url = new URL(window.location.href);
+    url.searchParams.set("order_id", orderId);
+    window.history.replaceState(window.history.state, "", url);
   }, []);
 
   React.useEffect(() => {

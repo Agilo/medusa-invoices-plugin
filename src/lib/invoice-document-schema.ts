@@ -6,7 +6,7 @@ import type {
   InvoiceDocumentTemplate,
   InvoiceDocumentTemplateField,
 } from "../types/invoice-document";
-import { z } from "@medusajs/framework/zod";
+import { z } from "zod";
 import { defaultInvoiceTemplate } from "./default-invoice-template";
 
 const identifier = z
