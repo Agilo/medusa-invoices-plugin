@@ -1,4 +1,4 @@
-import { z } from "@medusajs/framework/zod";
+import { z } from "zod";
 import { customInvoiceTemplateSettingsSchema } from "../../../lib/invoice-document-schema";
 import {
   InvoiceSettingsAutoGenerateTrigger,

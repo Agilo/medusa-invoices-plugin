@@ -1,6 +1,6 @@
 import { authorizeOrderRead } from "./authorize-order-read";
 import type { MedusaRequestHandler } from "@medusajs/framework/http";
-import type { z } from "@medusajs/framework/zod";
+import type { z } from "zod";
 import {
   authenticate,
   defineMiddlewares,

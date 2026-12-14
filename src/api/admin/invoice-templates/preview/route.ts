@@ -1,4 +1,4 @@
-import type { z } from "@medusajs/framework/zod";
+import type { z } from "zod";
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError } from "@medusajs/framework/utils";
 import {
