@@ -192,7 +192,9 @@ export async function getOrderInvoiceSnapshot(
           ? MathBN.div(unitPrice, MathBN.add(1, MathBN.div(taxRate, 100)))
           : unitPrice,
       ),
-      total: decimal(item.raw_subtotal ?? item.subtotal),
+      total: decimal(
+        MathBN.sub(item.raw_total ?? item.total, item.raw_tax_total ?? item.tax_total),
+      ),
       tax: decimal(item.raw_tax_total ?? item.tax_total),
       product_id: present(item.product_id),
       variant_id: present(item.variant_id),
