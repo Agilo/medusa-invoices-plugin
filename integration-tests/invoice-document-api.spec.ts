@@ -590,7 +590,18 @@ medusaIntegrationTestRunner({
         expect(conflict.errors[0].error.message).toMatch(/different invoice input/);
         expect(render).toHaveBeenCalledTimes(1);
 
-        const [store] = await container.resolve(Modules.STORE).listStores();
+        const storeService = container.resolve(Modules.STORE);
+        let [store] = await storeService.listStores();
+
+        if (!store) {
+          [store] = await storeService.createStores([
+            {
+              name: "Test Store",
+              supported_currencies: [{ currency_code: "eur", is_default: true }],
+            },
+          ]);
+        }
+
         const update = updateInvoiceSettingsWorkflow(container);
         const settings = {
           template_id: template.id,
