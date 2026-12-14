@@ -145,7 +145,7 @@ jobs:
           cache: "yarn"
           registry-url: "https://registry.npmjs.org"
 
-      - name: Update version from release tag
+      - name: Set package version
         env:
           RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
         run: |
@@ -159,7 +159,6 @@ jobs:
 
       - name: Publish to npm
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
         run: |
           VERSION="$RELEASE_VERSION"
