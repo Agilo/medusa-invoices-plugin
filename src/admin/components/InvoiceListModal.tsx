@@ -15,6 +15,7 @@ import { InvoiceCreatedByEvent, InvoiceStatus } from "../../constants/invoice";
 import { Link } from "@medusajs/icons";
 import { useOrderInvoices, UseOrderInvoicesParams } from "../hooks/invoices";
 import { GetInvoicesResponseInvoice } from "../../types/invoice";
+import InvoicePdfLink from "./InvoicePdfLink";
 
 const formatStatus = (status: string): string => {
   return status.charAt(0).toUpperCase() + status.slice(1);
@@ -88,11 +89,11 @@ const columns = [
       }
 
       return (
-        <a href={pdfUrl}>
+        <InvoicePdfLink href={pdfUrl}>
           <IconButton size="small" variant="transparent">
             <Link />
           </IconButton>
-        </a>
+        </InvoicePdfLink>
       );
     },
   }),

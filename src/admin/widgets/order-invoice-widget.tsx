@@ -9,6 +9,7 @@ import CollapsiblePanel from "../components/CollapsiblePanel";
 import InvoiceListModal, { formatCreatedByEvent } from "../components/InvoiceListModal";
 import React from "react";
 import InvoiceDropdownMenu from "../components/InvoiceDropdownMenu";
+import InvoicePdfLink from "../components/InvoicePdfLink";
 import { Link } from "react-router-dom";
 
 const OrderInvoiceWidget = ({ data }: DetailWidgetProps<AdminOrder>) => {
@@ -159,11 +160,11 @@ const OrderInvoiceWidget = ({ data }: DetailWidgetProps<AdminOrder>) => {
             <Text className="text-ui-fg-subtle" weight="plus" size="small">
               PDF link
             </Text>
-            <a href={invoice.pdf_url!}>
+            <InvoicePdfLink href={invoice.pdf_url!}>
               <IconButton size="small" variant="transparent">
                 <LinkIcon />
               </IconButton>
-            </a>
+            </InvoicePdfLink>
           </div>
         </>
       )}
