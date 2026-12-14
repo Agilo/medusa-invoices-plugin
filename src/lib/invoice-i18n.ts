@@ -4,18 +4,42 @@ import type {
   InvoiceTranslationFunction,
   InvoiceTranslationResources,
 } from "../types/invoice-document";
+import { MathBN } from "@medusajs/framework/utils";
 import { invoiceTemplateTranslations } from "../templates/translations";
 
 export const DEFAULT_INVOICE_LOCALE = "en-GB";
 
-export function formatInvoiceDecimal(value: string | number, locale: string, minimumDecimals = 0): string {
-  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(String(value));
-  if (!match) throw new Error("Expected a decimal invoice value");
-  const [, sign, whole, rawFraction = ""] = match;
+export function formatInvoiceDecimal(
+  value: string | number,
+  locale: string,
+  minimumDecimals = 0,
+): string {
+  const amount = MathBN.convert(value);
+  if (!amount.isFinite()) throw new Error("Expected a decimal invoice value");
+  const [whole, rawFraction = ""] = amount.absoluteValue().toFixed().split(".");
   const fraction = rawFraction.replace(/0+$/, "").padEnd(minimumDecimals, "0");
-  const groupedWhole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(BigInt(`${sign}${whole}`));
+  const formatter = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+  const wholeValue = BigInt(whole);
+  const isNegative = amount.isNegative();
+  let groupedWhole = formatter.format(wholeValue);
+  if (isNegative && wholeValue === 0n) {
+    let replacedInteger = false;
+    groupedWhole = formatter
+      .formatToParts(-1n)
+      .map((part) => {
+        if (part.type === "integer") {
+          if (replacedInteger) return "";
+          replacedInteger = true;
+          return formatter.format(0n);
+        }
+        return part.type === "group" ? "" : part.value;
+      })
+      .join("");
+  }
   if (!fraction) return groupedWhole;
-  const decimalMark = new Intl.NumberFormat(locale).formatToParts(1.1).find(({ type }) => type === "decimal")?.value ?? ".";
+  const decimalMark =
+    new Intl.NumberFormat(locale).formatToParts(1.1).find(({ type }) => type === "decimal")
+      ?.value ?? ".";
   return `${groupedWhole}${decimalMark}${fraction}`;
 }
 
@@ -28,7 +52,9 @@ export function mergeInvoiceTranslationResources(
   hostResources?: InvoiceTranslationResources,
 ): InvoiceTranslationResources {
   const merged: Record<string, Record<string, string>> = {};
-  const templateResources = template.translations ?? { "en-GB": invoiceTemplateTranslations["en-GB"] };
+  const templateResources = template.translations ?? {
+    "en-GB": invoiceTemplateTranslations["en-GB"],
+  };
   for (const [locale, catalog] of Object.entries(templateResources)) {
     merged[locale] = { ...catalog };
   }
@@ -44,9 +70,13 @@ export function getAvailableInvoiceLocales(resources: InvoiceTranslationResource
   if (!source || !Object.keys(source).length) return [];
   const keys = Object.keys(source);
   return Object.entries(resources)
-    .filter(([, catalog]) => keys.every((key) => typeof catalog[key] === "string" && catalog[key].trim()))
+    .filter(([, catalog]) =>
+      keys.every((key) => typeof catalog[key] === "string" && catalog[key].trim()),
+    )
     .map(([locale]) => locale)
-    .sort((a, b) => a === DEFAULT_INVOICE_LOCALE ? -1 : b === DEFAULT_INVOICE_LOCALE ? 1 : a.localeCompare(b));
+    .sort((a, b) =>
+      a === DEFAULT_INVOICE_LOCALE ? -1 : b === DEFAULT_INVOICE_LOCALE ? 1 : a.localeCompare(b),
+    );
 }
 
 export async function createInvoiceTranslator(
