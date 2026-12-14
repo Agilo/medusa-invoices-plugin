@@ -5,6 +5,7 @@ import {
   customInvoiceTemplateSettingsSchema,
   invoiceDocumentInputSchema,
 } from "../../../../../lib/invoice-document-schema";
+import { DEFAULT_INVOICE_LOCALE } from "../../../../../lib/invoice-i18n";
 import { getOrderInvoiceKey } from "../../../../../lib/order-invoice-key";
 import { INVOICE_MODULE } from "../../../../../modules/invoice";
 import type InvoiceModuleService from "../../../../../modules/invoice/service";
@@ -55,6 +56,7 @@ export async function POST(
               order_id,
               template_id: record.template_id,
               template_version: record.template_version,
+              locale: record.settings_snapshot.document_locale ?? DEFAULT_INVOICE_LOCALE,
               snapshot: record.document_snapshot,
             });
           },
