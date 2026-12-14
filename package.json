@@ -1,6 +1,6 @@
 {
   "name": "@agilo/medusa-invoices-plugin",
-  "version": "1.1.0-canary.0886cd9",
+  "version": "1.1.0-canary.9f7a23f",
   "description": "Professional invoice generation plugin for MedusaJS with customizable templates and automatic PDF creation.",
   "author": "Agilo",
   "publishConfig": {
