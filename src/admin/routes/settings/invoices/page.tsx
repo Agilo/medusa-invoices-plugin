@@ -23,6 +23,7 @@ import { pdf } from "@react-pdf/renderer";
 import DummyPdfViewer from "../../../components/DummyPdfViewer";
 import { orderDummyData } from "../../../components/templateDummyData";
 import { getTemplate } from "../../../templates/registry";
+import { invoiceTemplateTranslations } from "../../../templates/translations";
 
 export type TemplateSettings = {
   template_id: InvoiceTemplateId;
@@ -90,12 +91,22 @@ export default function Invoices() {
     },
   );
 
-  const selectedTemplateId = templateSettings.custom_template?.template_id ?? templateSettings.template_id;
-  const selectedTemplateVersion = templateSettings.custom_template?.template_version ?? templateSettings.template_version;
-  const selectedTemplate = catalog.data?.templates.find(({ id, version }) => id === selectedTemplateId && version === selectedTemplateVersion);
+  const selectedTemplateId =
+    templateSettings.custom_template?.template_id ?? templateSettings.template_id;
+  const selectedTemplateVersion =
+    templateSettings.custom_template?.template_version ?? templateSettings.template_version;
+  const selectedTemplate = catalog.data?.templates.find(
+    ({ id, version }) => id === selectedTemplateId && version === selectedTemplateVersion,
+  );
   const availableLocales = selectedTemplate?.locales ?? [];
-  const previewTranslations = selectedTemplate?.translations?.[previewLocale] ?? {};
-  const translatePreview = React.useCallback((key: string) => previewTranslations[key] ?? key, [previewTranslations]);
+  const previewTranslations =
+    selectedTemplate?.translations?.[previewLocale] ??
+    (previewLocale === "en-GB" ? invoiceTemplateTranslations["en-GB"] : {});
+  const previewTranslationKey = JSON.stringify(previewTranslations);
+  const translatePreview = React.useCallback(
+    (key: string) => previewTranslations[key] ?? key,
+    [previewTranslations],
+  );
 
   React.useEffect(() => {
     if (availableLocales.length && !availableLocales.includes(previewLocale)) {
@@ -181,7 +192,14 @@ export default function Invoices() {
     } finally {
       setIsDownloading(false);
     }
-  }, [templateSettings, orderQuery.data, previewType, selectedOrderId, previewLocale, translatePreview]);
+  }, [
+    templateSettings,
+    orderQuery.data,
+    previewType,
+    selectedOrderId,
+    previewLocale,
+    translatePreview,
+  ]);
 
   const handleOrderSelection = React.useCallback((orderId: string) => {
     setSelectedOrderId(orderId);
@@ -344,7 +362,11 @@ export default function Invoices() {
                     <Select.Content>
                       {availableLocales.map((locale) => (
                         <Select.Item key={locale} value={locale}>
-                          {locale === "hr-HR" ? t("locale.hr") : locale === "en-GB" ? t("locale.enGB") : locale}
+                          {locale === "hr-HR"
+                            ? t("locale.hr")
+                            : locale === "en-GB"
+                              ? t("locale.enGB")
+                              : locale}
                         </Select.Item>
                       ))}
                     </Select.Content>
@@ -384,7 +406,12 @@ export default function Invoices() {
                     Using built-in sample order data for preview
                   </Text>
                   {previewType === "dummy-data" ? (
-                    <DummyPdfViewer templateSettings={previewTemplateSettings} locale={previewLocale} t={translatePreview} />
+                    <DummyPdfViewer
+                      templateSettings={previewTemplateSettings}
+                      locale={previewLocale}
+                      t={translatePreview}
+                      translationKey={previewTranslationKey}
+                    />
                   ) : (
                     <PdfViewer
                       templateSettings={previewTemplateSettings}
@@ -392,6 +419,7 @@ export default function Invoices() {
                       orderQuery={orderQuery}
                       locale={previewLocale}
                       t={translatePreview}
+                      translationKey={previewTranslationKey}
                     />
                   )}
                 </Tabs.Content>
@@ -423,12 +451,20 @@ export default function Invoices() {
                     </Select>
                   </div>
                   {previewType === "dummy-data" ? (
-                    <DummyPdfViewer templateSettings={previewTemplateSettings} />
+                    <DummyPdfViewer
+                      templateSettings={previewTemplateSettings}
+                      locale={previewLocale}
+                      t={translatePreview}
+                      translationKey={previewTranslationKey}
+                    />
                   ) : (
                     <PdfViewer
                       templateSettings={previewTemplateSettings}
                       selectedOrderId={selectedOrderId}
                       orderQuery={orderQuery}
+                      locale={previewLocale}
+                      t={translatePreview}
+                      translationKey={previewTranslationKey}
                     />
                   )}
                 </Tabs.Content>

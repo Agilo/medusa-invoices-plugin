@@ -9,9 +9,15 @@ type DummyPdfViewerProps = {
   templateSettings: Omit<TemplateSettings, "auto_generate_on">;
   locale: string;
   t: InvoiceTranslationFunction;
+  translationKey: string;
 };
 
-const DummyPdfViewer: React.FC<DummyPdfViewerProps> = ({ templateSettings, locale, t }) => {
+const DummyPdfViewer: React.FC<DummyPdfViewerProps> = ({
+  templateSettings,
+  locale,
+  t,
+  translationKey,
+}) => {
   const templateProps: TemplateProps = {
     order: orderDummyData,
     settings: templateSettings,
@@ -20,7 +26,13 @@ const DummyPdfViewer: React.FC<DummyPdfViewerProps> = ({ templateSettings, local
     invoice: invoiceDummyData,
   };
 
-  return <PdfPreview templateId={templateSettings.template_id} templateProps={templateProps} />;
+  return (
+    <PdfPreview
+      templateId={templateSettings.template_id}
+      templateProps={templateProps}
+      translationKey={translationKey}
+    />
+  );
 };
 
 export default DummyPdfViewer;

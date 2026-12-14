@@ -13,9 +13,17 @@ type PdfViewerProps = {
   orderQuery: UseQueryResult<AdminOrderResponse>;
   locale: string;
   t: InvoiceTranslationFunction;
+  translationKey: string;
 };
 
-const PdfViewer: React.FC<PdfViewerProps> = ({ templateSettings, selectedOrderId, orderQuery, locale, t }) => {
+const PdfViewer: React.FC<PdfViewerProps> = ({
+  templateSettings,
+  selectedOrderId,
+  orderQuery,
+  locale,
+  t,
+  translationKey,
+}) => {
   const order = orderQuery.data?.order;
 
   if (!selectedOrderId) {
@@ -62,7 +70,13 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ templateSettings, selectedOrderId
     },
   };
 
-  return <PdfPreview templateId={templateSettings.template_id} templateProps={templateProps} />;
+  return (
+    <PdfPreview
+      templateId={templateSettings.template_id}
+      templateProps={templateProps}
+      translationKey={translationKey}
+    />
+  );
 };
 
 export default PdfViewer;
