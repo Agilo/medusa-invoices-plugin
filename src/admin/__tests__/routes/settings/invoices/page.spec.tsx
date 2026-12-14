@@ -12,11 +12,6 @@ import {
 import { useOrder, useOrders } from "../../../../hooks/orders";
 import { InvoiceSettingsHeaderLogoType, InvoiceTemplateId } from "../../../../../constants/invoice";
 
-vi.mock("react-router-dom", () => ({
-  useSearchParams: () => [new URLSearchParams(), vi.fn()],
-  useNavigate: () => vi.fn(),
-}));
-
 vi.mock("../../../../hooks/invoice-settings", () => ({
   useInvoiceSettings: vi.fn(),
   useInvoiceTemplateCatalog: vi.fn(),

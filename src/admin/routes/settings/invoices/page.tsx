@@ -23,7 +23,6 @@ import { pdf } from "@react-pdf/renderer";
 import DummyPdfViewer from "../../../components/DummyPdfViewer";
 import { orderDummyData } from "../../../components/templateDummyData";
 import { getTemplate } from "../../../templates/registry";
-import { useSearchParams, useNavigate } from "react-router-dom";
 
 export type TemplateSettings = {
   template_id: InvoiceTemplateId;
@@ -46,9 +45,7 @@ export type TemplateSettings = {
 
 export default function Invoices() {
   const { t } = useTranslation("invoices");
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-  const orderIdFromUrl = searchParams.get("order_id");
+  const orderIdFromUrl = new URLSearchParams(window.location.search).get("order_id");
 
   const invoiceSettingsQuery = useInvoiceSettings();
   const catalog = useInvoiceTemplateCatalog();
@@ -112,7 +109,7 @@ export default function Invoices() {
 
       if (value === "dummy-data") {
         setSelectedOrderId("");
-        navigate("/settings/invoices");
+        window.history.replaceState(window.history.state, "", window.location.pathname);
       }
     },
     [setSelectedOrderId, setPreviewType],
