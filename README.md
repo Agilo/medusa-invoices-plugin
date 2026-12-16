@@ -91,6 +91,33 @@ export default defineConfig({
 
 ## Configuration
 
+### Invoice template languages
+
+Invoice PDFs use English (`en-GB`) by default. Templates provide their own complete translation catalogs and receive the selected BCP 47 `locale` and a `t(key)` translation function when rendered. Dates, decimal values, and lists should be formatted with that locale (`Intl.DateTimeFormat`, `Intl.NumberFormat`, and `Intl.ListFormat`). The plugin's built-in templates currently provide `en-GB` and `hr-HR`.
+
+The Admin preview offers a language selector only when the selected template has more than one complete catalog. A partial catalog is not offered as a preview locale. Medusa Admin uses `react-i18next` for its own interface; server-side invoice documents use the plugin's `i18next` dependency, so PDF language does not depend on the Admin UI language.
+
+The host can override existing messages or add a locale for a registered template by configuring `translations` by template ID:
+
+```typescript
+options: {
+  templates: [croatiaCleanInvoiceTemplate],
+  translations: {
+    "croatia-clean": {
+      "fr-FR": {
+        // Supply every key in the template's en-GB catalog for a new locale.
+        "invoice.title": "Facture",
+        // ...the rest of the template's catalog
+      },
+    },
+  },
+}
+```
+
+Host messages override messages supplied by the template. An added locale becomes available to the preview and rendering API only after its catalog contains every key in the template's `en-GB` source catalog. Use the template's source catalog as the key list when adding a language.
+
+<br />
+
 ### 1. Configure File Module
 
 The plugin requires a configured File Module to store generated PDF invoices. If not already configured, add one of the following to your `medusa-config.ts`:

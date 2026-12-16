@@ -1,5 +1,6 @@
 import { BigNumberValue } from "@medusajs/framework/types";
 import { JSONContent } from "@tiptap/react";
+import type { InvoiceTranslationFunction, InvoiceTranslationResources } from "../types/invoice-document";
 
 export type TemplateOrderPropAddress = {
   first_name?: string;
@@ -20,7 +21,7 @@ export type TemplateOrderPropItem = {
 
 export type TemplateOrderProp = {
   id: string;
-  display_id?: number;
+  display_id?: number | string;
   currency_code: string;
   shipping_address?: TemplateOrderPropAddress | null;
   billing_address?: TemplateOrderPropAddress | null;
@@ -53,6 +54,8 @@ export type TemplateSettingsForTemplate = {
 export type TemplateProps = {
   order: TemplateOrderProp;
   settings: TemplateSettingsForTemplate;
+  locale?: string;
+  t?: InvoiceTranslationFunction;
   invoice: {
     id: string;
     created_at: Date | string;
@@ -65,5 +68,6 @@ export type TemplateRenderer = (props: TemplateProps) => Promise<React.ReactElem
 export type InvoiceTemplate = {
   id: "clean" | "classic" | "compact";
   version: string;
+  translations: InvoiceTranslationResources;
   render: TemplateRenderer;
 };

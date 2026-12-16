@@ -7,10 +7,11 @@ import { useTemplateComponent } from "../hooks/useTemplateComponent";
 type PdfPreviewProps = {
   templateId: "clean" | "classic" | "compact";
   templateProps: TemplateProps;
+  translationKey: string;
 };
 
-const PdfPreview: React.FC<PdfPreviewProps> = ({ templateId, templateProps }) => {
-  const templateQuery = useTemplateComponent(templateId, templateProps);
+const PdfPreview: React.FC<PdfPreviewProps> = ({ templateId, templateProps, translationKey }) => {
+  const templateQuery = useTemplateComponent(templateId, templateProps, translationKey);
 
   if (templateQuery.isLoading) {
     return (

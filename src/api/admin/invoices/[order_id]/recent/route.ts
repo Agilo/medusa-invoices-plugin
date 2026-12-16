@@ -22,6 +22,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       "order_display_id",
       "created_by_event",
       "created_at",
+      "settings_snapshot",
     ],
     filters: { order_id },
     pagination: {
@@ -41,7 +42,11 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     );
   }
 
-  const { id, ...orderInvoiceResponse } = firstInvoice;
+  const { id, settings_snapshot, ...orderInvoiceResponse } = firstInvoice;
 
-  res.json(orderInvoiceResponse);
+  res.json(
+    settings_snapshot?.generated_from_order === true
+      ? { ...orderInvoiceResponse, generated_from_order: true }
+      : orderInvoiceResponse,
+  );
 }

@@ -9,6 +9,7 @@ import CollapsiblePanel from "../components/CollapsiblePanel";
 import InvoiceListModal, { formatCreatedByEvent } from "../components/InvoiceListModal";
 import React from "react";
 import InvoiceDropdownMenu from "../components/InvoiceDropdownMenu";
+import InvoicePdfLink from "../components/InvoicePdfLink";
 import { Link } from "react-router-dom";
 
 const OrderInvoiceWidget = ({ data }: DetailWidgetProps<AdminOrder>) => {
@@ -159,11 +160,11 @@ const OrderInvoiceWidget = ({ data }: DetailWidgetProps<AdminOrder>) => {
             <Text className="text-ui-fg-subtle" weight="plus" size="small">
               PDF link
             </Text>
-            <a href={invoice.pdf_url!}>
+            <InvoicePdfLink href={invoice.pdf_url!}>
               <IconButton size="small" variant="transparent">
                 <LinkIcon />
               </IconButton>
-            </a>
+            </InvoicePdfLink>
           </div>
         </>
       )}
@@ -179,18 +180,20 @@ const OrderInvoiceWidget = ({ data }: DetailWidgetProps<AdminOrder>) => {
         <JsonViewSection data={invoice} />
       </div>
 
-      <div className="bg-ui-bg-subtle flex justify-end items-center px-6 py-4 lg:justify-center">
-        <Button
-          onClick={handleGenerateInvoice}
-          variant="secondary"
-          disabled={generateInvoice.isPending}
-          isLoading={generateInvoice.isPending}
-        >
-          {generateInvoice.isError || invoice.status === InvoiceStatus.FAILED
-            ? "Retry"
-            : "Generate new invoice"}
-        </Button>
-      </div>
+      {!(invoice.generated_from_order && invoice.status === InvoiceStatus.COMPLETED) && (
+        <div className="bg-ui-bg-subtle flex justify-end items-center px-6 py-4 lg:justify-center">
+          <Button
+            onClick={handleGenerateInvoice}
+            variant="secondary"
+            disabled={generateInvoice.isPending}
+            isLoading={generateInvoice.isPending}
+          >
+            {generateInvoice.isError || invoice.status === InvoiceStatus.FAILED
+              ? "Retry"
+              : "Generate new invoice"}
+          </Button>
+        </div>
+      )}
 
       <InvoiceListModal orderId={orderId} isOpen={isModalOpen} setIsOpen={setIsModalOpen} />
     </Container>

@@ -1,6 +1,12 @@
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Package version to publish
+        required: true
+        type: string
 
 name: Publish Package
 permissions:
@@ -139,9 +145,11 @@ jobs:
           cache: "yarn"
           registry-url: "https://registry.npmjs.org"
 
-      - name: Update version from release tag
+      - name: Set package version
+        env:
+          RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
         run: |
-          VERSION=${{ github.ref_name }}
+          VERSION="$RELEASE_VERSION"
           # Remove 'v' prefix if present
           VERSION=${VERSION#v}
           echo "Publishing version: $VERSION"
@@ -150,6 +158,15 @@ jobs:
       - run: yarn install --immutable
 
       - name: Publish to npm
-        run: npm publish --provenance
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
+        run: |
+          VERSION="$RELEASE_VERSION"
+          VERSION=${VERSION#v}
+          if [[ "$VERSION" == *-* ]]; then
+            PRERELEASE=${VERSION#*-}
+            NPM_TAG=${PRERELEASE%%.*}
+            npm publish --provenance --tag "$NPM_TAG"
+          else
+            npm publish --provenance
+          fi

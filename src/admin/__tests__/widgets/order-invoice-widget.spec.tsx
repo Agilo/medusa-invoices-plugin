@@ -87,6 +87,30 @@ describe("OrderInvoiceWidget", () => {
     vi.clearAllMocks();
   });
 
+  it("keeps the completed custom PDF available after order-page generation", () => {
+    vi.mocked(useOrderInvoice).mockReturnValue({
+      data: {
+        ...mockInvoiceData,
+        template_id: "custom",
+        generated_from_order: true,
+        pdf_url: "/admin/invoice-files/inv_custom",
+      },
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useOrderInvoice>);
+    vi.mocked(useGenerateInvoice).mockReturnValue({
+      isPending: false,
+      isError: false,
+    } as ReturnType<typeof useGenerateInvoice>);
+    vi.mocked(useOrderInvoices).mockReturnValue({
+      data: { invoices: [], count: 0, offset: 0, limit: 10 },
+    } as unknown as ReturnType<typeof useOrderInvoices>);
+
+    render(<OrderInvoiceWidget data={mockOrderData as AdminOrder} />);
+
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/admin/invoice-files/inv_custom");
+    expect(screen.queryByRole("button", { name: /generate new invoice/i })).toBeNull();
+  });
+
   describe("Status Badge Display", () => {
     it("should display 'Queued' status when no invoice exists", () => {
       vi.mocked(useOrderInvoice).mockReturnValue({

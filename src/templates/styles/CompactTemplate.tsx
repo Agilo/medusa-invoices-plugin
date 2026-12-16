@@ -56,9 +56,9 @@ const CompactTemplate = (async () => {
 
   const tipTapNodeStyles = StyleSheet.create(defaultTipTapNodeStyles);
 
-  return ({ order, settings }: TemplateProps) => {
+  return ({ order, settings, locale = "en-GB", t = (key) => key }: TemplateProps) => {
     return (
-      <Document>
+      <Document language={locale}>
         <Page size="A4" style={styles.page}>
           {settings.header_logo.type !== "none" && (
             <View style={styles.header}>
@@ -98,21 +98,21 @@ const CompactTemplate = (async () => {
                 color: "#18181b",
               }}
             >
-              Invoice
+              {t("invoice.title")}
             </Text>
 
             <View>
               <Text style={{ marginBottom: "2px" }}>
-                <Text style={styles.label}>Invoice number:</Text> {order.display_id}
+                <Text style={styles.label}>{t("invoice.number")}:</Text> {order.display_id}
               </Text>
 
               <Text style={{ marginBottom: "2px" }}>
-                <Text style={styles.label}>Invoice date:</Text>{" "}
-                {new Date(order.created_at).toLocaleDateString()}
+                <Text style={styles.label}>{t("invoice.date")}:</Text>{" "}
+                {new Intl.DateTimeFormat(locale).format(new Date(order.created_at))}
               </Text>
 
               <Text>
-                <Text style={styles.label}>Order ID:</Text> {order.id}
+                <Text style={styles.label}>{t("order.id")}:</Text> {order.id}
               </Text>
             </View>
           </View>
@@ -131,7 +131,7 @@ const CompactTemplate = (async () => {
                 flex: 1,
               }}
             >
-              <Text style={[styles.label, { marginBottom: "3px" }]}>Bill to:</Text>
+              <Text style={[styles.label, { marginBottom: "3px" }]}>{t("address.bill_to")}:</Text>
               {order.billing_address && (
                 <View>
                   <Text style={{ marginBottom: "2px" }}>
@@ -152,7 +152,7 @@ const CompactTemplate = (async () => {
                 flex: 1,
               }}
             >
-              <Text style={[styles.label, { marginBottom: "3px" }]}>Ship to:</Text>
+              <Text style={[styles.label, { marginBottom: "3px" }]}>{t("address.ship_to")}:</Text>
 
               {order.shipping_address && (
                 <View>
@@ -178,15 +178,15 @@ const CompactTemplate = (async () => {
             }}
           >
             <View style={[styles.itemRow]}>
-              <Text style={[styles.label, { width: "30%" }]}>Item Title</Text>
+              <Text style={[styles.label, { width: "30%" }]}>{t("item.title")}</Text>
 
-              <Text style={[styles.label, { width: "20%" }]}>SKU</Text>
+              <Text style={[styles.label, { width: "20%" }]}>{t("item.sku")}</Text>
 
-              <Text style={[styles.label, { width: "10%" }]}>QTY</Text>
+              <Text style={[styles.label, { width: "10%" }]}>{t("item.quantity")}</Text>
 
-              <Text style={[styles.label, { width: "20%" }]}>Unit price</Text>
+              <Text style={[styles.label, { width: "20%" }]}>{t("item.unit_price")}</Text>
 
-              <Text style={[styles.label, { width: "20%" }]}>Line total</Text>
+              <Text style={[styles.label, { width: "20%" }]}>{t("item.line_total")}</Text>
             </View>
 
             {order.items &&
@@ -198,14 +198,14 @@ const CompactTemplate = (async () => {
                     {i.variant_sku ? breakLongString(i.variant_sku, 15) : "-"}
                   </Text>
 
-                  <Text style={{ width: "10%" }}>{formatNumber(i.quantity)}</Text>
+                  <Text style={{ width: "10%" }}>{formatNumber(i.quantity, locale)}</Text>
 
                   <Text style={{ width: "20%" }}>
-                    {formatCurrency(i.unit_price, order.currency_code)}
+                    {formatCurrency(i.unit_price, order.currency_code, locale)}
                   </Text>
 
                   <Text style={{ width: "20%" }}>
-                    {formatCurrency(i.total, order.currency_code)}
+                    {formatCurrency(i.total, order.currency_code, locale)}
                   </Text>
                 </View>
               ))}
@@ -213,20 +213,20 @@ const CompactTemplate = (async () => {
 
           <View style={styles.totals} wrap={false}>
             <View style={{ gap: "3px" }}>
-              <Text>Subtotal:</Text>
-              <Text>Discount:</Text>
-              <Text>Shipping:</Text>
-              <Text>Tax:</Text>
-              <Text style={styles.grandTotal}>Grand Total:</Text>
+              <Text>{t("total.subtotal")}:</Text>
+              <Text>{t("total.discount")}:</Text>
+              <Text>{t("total.shipping")}:</Text>
+              <Text>{t("total.tax")}:</Text>
+              <Text style={styles.grandTotal}>{t("total.grand")}:</Text>
             </View>
 
             <View style={{ gap: "3px" }}>
-              <Text>{formatCurrency(order.subtotal, order.currency_code)}</Text>
-              <Text>{formatCurrency(order.discount_total, order.currency_code)}</Text>
-              <Text>{formatCurrency(order.shipping_total, order.currency_code)}</Text>
-              <Text>{formatCurrency(order.tax_total, order.currency_code)}</Text>
+              <Text>{formatCurrency(order.subtotal, order.currency_code, locale)}</Text>
+              <Text>{formatCurrency(order.discount_total, order.currency_code, locale)}</Text>
+              <Text>{formatCurrency(order.shipping_total, order.currency_code, locale)}</Text>
+              <Text>{formatCurrency(order.tax_total, order.currency_code, locale)}</Text>
               <Text style={styles.grandTotal}>
-                {formatCurrency(order.total, order.currency_code)}
+                {formatCurrency(order.total, order.currency_code, locale)}
               </Text>
             </View>
           </View>

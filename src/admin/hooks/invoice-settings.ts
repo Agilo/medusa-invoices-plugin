@@ -6,7 +6,9 @@ import {
 } from "@tanstack/react-query";
 import { sdk } from "../lib/sdk";
 import {
+  CustomInvoiceSettingsRequest,
   GetInvoiceSettingsResponse,
+  InvoiceTemplateCatalogEntry,
   InvoiceSettingsDTO,
   InvoiceSettingsRequestBody,
 } from "../../types/invoice-settings";
@@ -16,7 +18,7 @@ export const useUpsertInvoiceSettings = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (payload: InvoiceSettingsRequestBody) => {
+    mutationFn: async (payload: InvoiceSettingsRequestBody | CustomInvoiceSettingsRequest) => {
       const invoiceSettings = await sdk.client.fetch<InvoiceSettingsDTO>(
         `/admin/invoice-settings`,
         {
@@ -58,3 +60,10 @@ export const useInvoiceSettings = (
     ...options,
   });
 };
+
+export const useInvoiceTemplateCatalog = () =>
+  useQuery({
+    queryKey: ["invoice-template-catalog"],
+    queryFn: () =>
+      sdk.client.fetch<{ templates: InvoiceTemplateCatalogEntry[] }>("/admin/invoice-templates"),
+  });

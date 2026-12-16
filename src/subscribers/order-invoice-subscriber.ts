@@ -101,6 +101,8 @@ export default async function orderInvoiceHandler({
   }
 
   const storeInvoiceSettings = storeInvoiceSettingsList[0].invoice_settings;
+  if (storeInvoiceSettings.custom_template) return;
+
   const { auto_generate_on } = storeInvoiceSettings;
 
   logger.debug(`invoices: auto_generate_on triggers: ${auto_generate_on.join(",")}, event ${name}`);

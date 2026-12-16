@@ -6,9 +6,15 @@ import React from "react";
 export const useTemplateComponent = (
   templateId: "clean" | "classic" | "compact",
   props: TemplateProps,
+  translationKey: string,
 ): UseQueryResult<React.ReactElement, Error> => {
   return useQuery<React.ReactElement, Error>({
-    queryKey: ["invoices-plugin-template-component", templateId, JSON.stringify(props)],
+    queryKey: [
+      "invoices-plugin-template-component",
+      templateId,
+      translationKey,
+      JSON.stringify(props),
+    ],
     queryFn: async () => {
       const template = getTemplate(templateId);
 

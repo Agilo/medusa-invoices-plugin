@@ -5,6 +5,7 @@ const InvoiceSettings = model.define("invoice_settings", {
   id: model.id({ prefix: "invset" }).primaryKey(),
   template_id: model.enum(InvoiceTemplateId).default(InvoiceTemplateId.CLEAN),
   template_version: model.text(),
+  custom_template: model.json().nullable(),
   header_logo_type: model.enum(InvoiceSettingsHeaderLogoType),
   header_logo_text: model.text().nullable(),
   header_logo_url: model.text().nullable(),

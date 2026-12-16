@@ -74,12 +74,7 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "enumItems": [
-            "clean",
-            "classic",
-            "compact"
-          ],
-          "mappedType": "enum"
+          "mappedType": "text"
         },
         "template_version": {
           "name": "template_version",
@@ -98,6 +93,33 @@
           "primary": false,
           "nullable": false,
           "mappedType": "json"
+        },
+        "document_key": {
+          "name": "document_key",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "text"
+        },
+        "document_snapshot": {
+          "name": "document_snapshot",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "json"
+        },
+        "pdf_file_id": {
+          "name": "pdf_file_id",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "text"
         },
         "error_message": {
           "name": "error_message",
@@ -178,6 +200,15 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_invoice_order_id\" ON \"invoice\" (\"order_id\") WHERE deleted_at IS NULL"
         },
         {
+          "keyName": "IDX_invoice_document_key_unique",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_invoice_document_key_unique\" ON \"invoice\" (\"document_key\") WHERE document_key IS NOT NULL AND (deleted_at IS NULL OR deleted_at IS NOT NULL)"
+        },
+        {
           "keyName": "invoice_pkey",
           "columnNames": [
             "id"
@@ -226,6 +257,15 @@
           "primary": false,
           "nullable": false,
           "mappedType": "text"
+        },
+        "custom_template": {
+          "name": "custom_template",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "json"
         },
         "header_logo_type": {
           "name": "header_logo_type",
